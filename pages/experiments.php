@@ -33,7 +33,11 @@ if ($canEdit && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_expe
 
     if (!empty($_POST['classes'])) { $sc = $pdo->prepare("INSERT INTO " . DB_PREFIX . "experiment_class (experiment_id, class_id) VALUES (?, ?)"); foreach ($_POST['classes'] as $cid) $sc->execute([$targetId, $cid]); }
     if (!empty($_POST['topics'])) { $st = $pdo->prepare("INSERT INTO " . DB_PREFIX . "experiment_topic (experiment_id, topic_id) VALUES (?, ?)"); foreach ($_POST['topics'] as $tid) $st->execute([$targetId, $tid]); }
-    if (!empty($_POST['devices'])) { $sd = $pdo->prepare("INSERT INTO " . DB_PREFIX . "experiment_device (experiment_id, device_id) VALUES (?, ?)"); foreach ($_POST['devices'] as $did) $sd->execute([$targetId, $did]); }
+    if (!empty($_POST['devices']) && is_array($_POST['devices'])) {
+        $deviceIds = array_unique(array_filter(array_map('intval', $_POST['devices'])));
+        $sd = $pdo->prepare("INSERT IGNORE INTO " . DB_PREFIX . "experiment_device (experiment_id, device_id) VALUES (?, ?)");
+        foreach ($deviceIds as $did) $sd->execute([$targetId, $did]);
+    }
 
     if (!empty($_FILES['photos']['name'][0])) {
         foreach ($_FILES['photos']['name'] as $key => $name) {
@@ -487,7 +491,7 @@ if (($action === 'add' || $action === 'edit') && $canEdit) {
                                 <div class="p-3">
                                     <div class="flex items-start justify-between gap-2">
                                         <div class="text-xs font-bold text-slate-900 dark:text-white line-clamp-2 leading-tight">${escHtml(d.name)}</div>
-                                        <input type="checkbox" ${isSelected ? 'checked' : ''} class="rounded border-slate-300 text-primary mt-0.5" onclick="event.stopPropagation()">
+                                        <input type="checkbox" ${isSelected ? 'checked' : ''} tabindex="-1" class="rounded border-slate-300 text-primary mt-0.5 pointer-events-none">
                                     </div>
                                     <div class="text-[10px] text-slate-500 mt-1 truncate">📍 ${escHtml(d.location)}</div>
                                     ${d.cat_name ? `<div class="mt-1"><span class="inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-[9px] font-bold text-slate-500 uppercase tracking-tighter">${escHtml(d.cat_name)}</span></div>` : ''}
