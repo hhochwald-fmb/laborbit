@@ -28,7 +28,8 @@ if ($sort === 'name') {
     $orderBy = "t.id ASC";
 } else {
     // default: Hierarchical
-    $orderBy = "COALESCE(t.parent_id, t.id), t.parent_id IS NOT NULL, t.name ASC";
+    // Hauptthemen alphabetisch, Unterthemen jeweils alphabetisch darunter
+    $orderBy = "COALESCE(p.name, t.name), COALESCE(t.parent_id, t.id), t.parent_id IS NOT NULL, t.name ASC";
 }
 
 $stmt = $pdo->query("SELECT t.*, p.name as parent_name FROM " . DB_PREFIX . "topics t LEFT JOIN " . DB_PREFIX . "topics p ON t.parent_id = p.id ORDER BY $orderBy");

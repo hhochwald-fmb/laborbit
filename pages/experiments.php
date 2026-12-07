@@ -129,7 +129,7 @@ if (($action === 'add' || $action === 'edit') && $canEdit) {
     }
 
     $classes = $pdo->query("SELECT * FROM " . DB_PREFIX . "classes ORDER BY sort_order ASC, name ASC")->fetchAll();
-    $topics = $pdo->query("SELECT * FROM " . DB_PREFIX . "topics ORDER BY COALESCE(parent_id, id), parent_id IS NOT NULL, name ASC")->fetchAll();
+    $topics = $pdo->query("SELECT t.* FROM " . DB_PREFIX . "topics t LEFT JOIN " . DB_PREFIX . "topics p ON t.parent_id = p.id ORDER BY COALESCE(p.name, t.name), COALESCE(t.parent_id, t.id), t.parent_id IS NOT NULL, t.name ASC")->fetchAll();
     $devices = $pdo->query("SELECT d.*, c.id as cat_id, c.name as cat_name, l.name as location_name FROM " . DB_PREFIX . "devices d LEFT JOIN " . DB_PREFIX . "device_categories c ON d.category_id = c.id LEFT JOIN " . DB_PREFIX . "locations l ON d.location_id = l.id ORDER BY d.name ASC")->fetchAll();
     $deviceCategories = $pdo->query("SELECT * FROM " . DB_PREFIX . "device_categories ORDER BY name ASC")->fetchAll();
     ?>
@@ -587,7 +587,7 @@ elseif ($action === 'view' && $expId > 0) {
     $classes = $pdo->prepare("SELECT c.id, c.name FROM " . DB_PREFIX . "classes c JOIN " . DB_PREFIX . "experiment_class ec ON c.id = ec.class_id WHERE ec.experiment_id = ? ORDER BY c.sort_order, c.name");
     $classes->execute([$expId]); $classList = $classes->fetchAll();
 
-    $topics = $pdo->prepare("SELECT t.id, t.name FROM " . DB_PREFIX . "topics t JOIN " . DB_PREFIX . "experiment_topic et ON t.id = et.topic_id WHERE et.experiment_id = ?");
+    $topics = $pdo->prepare("SELECT t.id, t.name FROM " . DB_PREFIX . "topics t JOIN " . DB_PREFIX . "experiment_topic et ON t.id = et.topic_id WHERE et.experiment_id = ? ORDER BY t.name");
     $topics->execute([$expId]); $topicList = $topics->fetchAll();
 
     $devices = $pdo->prepare("SELECT d.*, c.name as category_name, l.name as location_name FROM " . DB_PREFIX . "devices d JOIN " . DB_PREFIX . "experiment_device ed ON d.id = ed.device_id LEFT JOIN " . DB_PREFIX . "device_categories c ON d.category_id = c.id LEFT JOIN " . DB_PREFIX . "locations l ON d.location_id = l.id WHERE ed.experiment_id = ?");
@@ -829,7 +829,7 @@ else {
     $experiments = $stmt->fetchAll();
 
     $allClasses = $pdo->query("SELECT * FROM " . DB_PREFIX . "classes ORDER BY sort_order ASC, name ASC")->fetchAll();
-    $allTopics = $pdo->query("SELECT * FROM " . DB_PREFIX . "topics ORDER BY COALESCE(parent_id, id), parent_id IS NOT NULL, name ASC")->fetchAll();
+    $allTopics = $pdo->query("SELECT t.* FROM " . DB_PREFIX . "topics t LEFT JOIN " . DB_PREFIX . "topics p ON t.parent_id = p.id ORDER BY COALESCE(p.name, t.name), COALESCE(t.parent_id, t.id), t.parent_id IS NOT NULL, t.name ASC")->fetchAll();
     ?>
     <div class="flex justify-between items-center mb-6">
         <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Experimente Übersicht</h2>
