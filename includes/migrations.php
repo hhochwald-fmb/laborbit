@@ -173,6 +173,7 @@ function runMigrations(PDO $pdo): array
     }
 
     // 1.10 – Eigene Reihenfolge (Drag & Drop) für Klassen, Rubriken und Standorte.
+    // Seit 1.10.1 werden Rubriken wieder alphabetisch sortiert; ihre Spalte sort_order bleibt ungenutzt.
     // Startwert ist die bisherige alphabetische Reihenfolge, damit sich nichts verschiebt.
     foreach (['classes', 'device_categories', 'locations'] as $sortTable) {
         if (migAddColumn($pdo, $sortTable, 'sort_order', 'INT NOT NULL DEFAULT 0')) {

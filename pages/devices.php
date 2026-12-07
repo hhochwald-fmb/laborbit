@@ -58,7 +58,7 @@ if ($action === 'edit' || $action === 'add') {
         $stmt->execute([$editId]);
         $device = $stmt->fetch() ?: $device;
     }
-    $categories = $pdo->query("SELECT * FROM " . DB_PREFIX . "device_categories ORDER BY sort_order ASC, name ASC")->fetchAll();
+    $categories = $pdo->query("SELECT * FROM " . DB_PREFIX . "device_categories ORDER BY name ASC")->fetchAll();
     $locationsList = $pdo->query("SELECT * FROM " . DB_PREFIX . "locations ORDER BY sort_order ASC, name ASC")->fetchAll();
     ?>
     <div class="mb-4">
@@ -147,8 +147,8 @@ if ($action === 'edit' || $action === 'add') {
 
     $orderBy = "d.name ASC";
     if ($sort === 'za') $orderBy = "d.name DESC";
-    elseif ($sort === 'cat_asc') $orderBy = "c.sort_order IS NULL, c.sort_order ASC, d.name ASC";
-    elseif ($sort === 'cat_desc') $orderBy = "c.sort_order IS NULL, c.sort_order DESC, d.name ASC";
+    elseif ($sort === 'cat_asc') $orderBy = "category_name ASC, d.name ASC";
+    elseif ($sort === 'cat_desc') $orderBy = "category_name DESC, d.name ASC";
     elseif ($sort === 'loc_asc') $orderBy = "l.sort_order IS NULL, l.sort_order ASC, d.name ASC";
     elseif ($sort === 'loc_desc') $orderBy = "l.sort_order IS NULL, l.sort_order DESC, d.name ASC";
     elseif ($sort === 'newest') $orderBy = "d.id DESC";
@@ -175,7 +175,7 @@ if ($action === 'edit' || $action === 'add') {
     $stmt->execute($params);
     $devices = $stmt->fetchAll();
 
-    $allCategories = $pdo->query("SELECT * FROM " . DB_PREFIX . "device_categories ORDER BY sort_order ASC, name ASC")->fetchAll();
+    $allCategories = $pdo->query("SELECT * FROM " . DB_PREFIX . "device_categories ORDER BY name ASC")->fetchAll();
     $allLocations = $pdo->query("SELECT * FROM " . DB_PREFIX . "locations ORDER BY sort_order ASC, name ASC")->fetchAll();
     
     // Fetch experiment usages
@@ -304,8 +304,8 @@ if ($action === 'edit' || $action === 'add') {
             <select name="sort" class="custom-select px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg shadow-sm focus:ring-2 focus:ring-primary/20 focus:border-primary dark:bg-slate-700 dark:text-white text-sm" onchange="this.form.submit()">
                 <option value="az" <?php echo $sort == 'az' ? 'selected':''; ?>>Name (A-Z)</option>
                 <option value="za" <?php echo $sort == 'za' ? 'selected':''; ?>>Name (Z-A)</option>
-                <option value="cat_asc" <?php echo $sort == 'cat_asc' ? 'selected':''; ?>>Rubrik (eigene Reihenfolge)</option>
-                <option value="cat_desc" <?php echo $sort == 'cat_desc' ? 'selected':''; ?>>Rubrik (umgekehrt)</option>
+                <option value="cat_asc" <?php echo $sort == 'cat_asc' ? 'selected':''; ?>>Rubrik (A-Z)</option>
+                <option value="cat_desc" <?php echo $sort == 'cat_desc' ? 'selected':''; ?>>Rubrik (Z-A)</option>
                 <option value="loc_asc" <?php echo $sort == 'loc_asc' ? 'selected':''; ?>>Standort (eigene Reihenfolge)</option>
                 <option value="loc_desc" <?php echo $sort == 'loc_desc' ? 'selected':''; ?>>Standort (umgekehrt)</option>
                 <option value="newest" <?php echo $sort == 'newest' ? 'selected':''; ?>>Neueste zuerst</option>

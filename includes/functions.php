@@ -263,7 +263,7 @@ function sanitizeRichText(?string $html): string {
  * Listen mit eigener Reihenfolge (Drag & Drop auf den Verwaltungsseiten).
  * Schlüssel = Tabellenname ohne Präfix; nur diese Tabellen dürfen umsortiert werden.
  */
-const SORTABLE_TABLES = ['classes', 'device_categories', 'locations'];
+const SORTABLE_TABLES = ['classes', 'locations'];
 
 /** Nächste freie Position, damit neue Einträge ans Ende der Liste kommen. */
 function nextSortOrder(PDO $pdo, string $table): int {

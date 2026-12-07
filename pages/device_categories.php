@@ -5,8 +5,8 @@ $isManager = ($_SESSION['role'] === 'manager');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_category']) && $isManager) {
     if (!empty(trim($_POST['name']))) {
-        $stmt = $pdo->prepare("INSERT INTO " . DB_PREFIX . "device_categories (name, sort_order) VALUES (?, ?)");
-        $stmt->execute([trim($_POST['name']), nextSortOrder($pdo, 'device_categories')]);
+        $stmt = $pdo->prepare("INSERT INTO " . DB_PREFIX . "device_categories (name) VALUES (?)");
+        $stmt->execute([trim($_POST['name'])]);
         $success = "Kategorie erfolgreich hinzugefügt!";
     }
 }
@@ -26,15 +26,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_category']) &&
 }
 
 // Sorting logic
-$sort = $_GET['sort'] ?? 'custom';
-$orderBy = "sort_order ASC, name ASC";
-if ($sort === 'name') $orderBy = "name ASC";
-elseif ($sort === 'name_desc') $orderBy = "name DESC";
+$sort = $_GET['sort'] ?? 'name';
+$orderBy = "name ASC";
+if ($sort === 'name_desc') $orderBy = "name DESC";
 elseif ($sort === 'newest') $orderBy = "id DESC";
 elseif ($sort === 'oldest') $orderBy = "id ASC";
 
 $categories = $pdo->query("SELECT * FROM " . DB_PREFIX . "device_categories ORDER BY $orderBy")->fetchAll();
-$canReorder = $isManager && $sort === 'custom';
 ?>
 
 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
@@ -44,7 +42,6 @@ $canReorder = $isManager && $sort === 'custom';
         <input type="hidden" name="page" value="device_categories">
         <label class="text-sm text-slate-500 dark:text-slate-400">Sortieren:</label>
         <select name="sort" class="custom-select px-3 py-1.5 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm focus:ring-primary focus:border-primary dark:bg-slate-700 dark:text-white text-sm" onchange="this.form.submit()">
-            <option value="custom" <?php echo $sort == 'custom' ? 'selected':''; ?>>Eigene Reihenfolge</option>
             <option value="name" <?php echo $sort == 'name' ? 'selected':''; ?>>Name (A-Z)</option>
             <option value="name_desc" <?php echo $sort == 'name_desc' ? 'selected':''; ?>>Name (Z-A)</option>
             <option value="newest" <?php echo $sort == 'newest' ? 'selected':''; ?>>Neueste zuerst</option>
@@ -59,32 +56,21 @@ $canReorder = $isManager && $sort === 'custom';
     </div>
 <?php endif; ?>
 
-<?php if ($canReorder): ?>
-<div class="flex flex-wrap items-center gap-3 mb-3 text-sm text-slate-500 dark:text-slate-400">
-    <span>Reihenfolge per Drag &amp; Drop am Griff ⠿ ändern – sie wird automatisch gespeichert und überall verwendet.</span>
-    <span id="sort-status" aria-live="polite"></span>
-</div>
-<?php elseif ($isManager): ?>
-<p class="mb-3 text-sm text-slate-500 dark:text-slate-400">Zum Umsortieren oben „Eigene Reihenfolge“ wählen.</p>
-<?php endif; ?>
-
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
     <div class="md:col-span-2 bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-700">
                 <thead class="bg-slate-50 dark:bg-slate-700/50">
                     <tr>
-                    <?php if ($canReorder): ?><th class="w-10"></th><?php endif; ?>
                         <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">Name</th>
                         <?php if ($isManager): ?>
                         <th class="px-6 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-300 uppercase tracking-wider">Aktion</th>
                         <?php endif; ?>
                     </tr>
                 </thead>
-                <tbody class="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700"<?php if ($canReorder): ?> data-sortable-table="device_categories" data-sortable-status="sort-status"<?php endif; ?>>
+                <tbody class="bg-white dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-700">
                     <?php foreach ($categories as $c): ?>
-                    <tr data-id="<?php echo (int) $c['id']; ?>">
-                    <?php if ($canReorder): ?><td class="drag-handle pl-4 pr-0 py-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg select-none" title="Ziehen zum Sortieren">⠿</td><?php endif; ?>
+                    <tr>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900 dark:text-white">
                             <?php if ($isManager && isset($_GET['edit']) && $_GET['edit'] == $c['id']): ?>
                                 <form method="POST" action="?page=device_categories&sort=<?php echo $sort; ?>" class="flex gap-2">
@@ -110,7 +96,7 @@ $canReorder = $isManager && $sort === 'custom';
                     <?php endforeach; ?>
                     <?php if (empty($categories)): ?>
                     <tr>
-                        <td colspan="<?php echo ($isManager ? 2 : 1) + ($canReorder ? 1 : 0); ?>" class="px-6 py-4 text-center text-sm text-slate-500">Noch keine Rubriken angelegt.</td>
+                        <td colspan="<?php echo $isManager ? '2' : '1'; ?>" class="px-6 py-4 text-center text-sm text-slate-500">Noch keine Rubriken angelegt.</td>
                     </tr>
                     <?php endif; ?>
                 </tbody>

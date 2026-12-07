@@ -131,7 +131,7 @@ if (($action === 'add' || $action === 'edit') && $canEdit) {
     $classes = $pdo->query("SELECT * FROM " . DB_PREFIX . "classes ORDER BY sort_order ASC, name ASC")->fetchAll();
     $topics = $pdo->query("SELECT * FROM " . DB_PREFIX . "topics ORDER BY COALESCE(parent_id, id), parent_id IS NOT NULL, name ASC")->fetchAll();
     $devices = $pdo->query("SELECT d.*, c.id as cat_id, c.name as cat_name, l.name as location_name FROM " . DB_PREFIX . "devices d LEFT JOIN " . DB_PREFIX . "device_categories c ON d.category_id = c.id LEFT JOIN " . DB_PREFIX . "locations l ON d.location_id = l.id ORDER BY d.name ASC")->fetchAll();
-    $deviceCategories = $pdo->query("SELECT * FROM " . DB_PREFIX . "device_categories ORDER BY sort_order ASC, name ASC")->fetchAll();
+    $deviceCategories = $pdo->query("SELECT * FROM " . DB_PREFIX . "device_categories ORDER BY name ASC")->fetchAll();
     ?>
     <div class="mb-4"><a href="?page=experiments<?php echo $action==='edit' ? '&action=view&id='.$expId : ''; ?>" class="text-primary hover:underline">&larr; Zurück</a></div>
     
