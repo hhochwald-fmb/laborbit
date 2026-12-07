@@ -172,6 +172,19 @@ function runMigrations(PDO $pdo): array
         $log[] = 'uploads/.htaccess angelegt (keine Skriptausführung im Upload-Ordner)';
     }
 
+    // 1.10 – Eigene Reihenfolge (Drag & Drop) für Klassen, Rubriken und Standorte.
+    // Startwert ist die bisherige alphabetische Reihenfolge, damit sich nichts verschiebt.
+    foreach (['classes', 'device_categories', 'locations'] as $sortTable) {
+        if (migAddColumn($pdo, $sortTable, 'sort_order', 'INT NOT NULL DEFAULT 0')) {
+            $ids = $pdo->query("SELECT id FROM " . migTable($sortTable) . " ORDER BY name ASC, id ASC")->fetchAll(PDO::FETCH_COLUMN);
+            $upd = $pdo->prepare("UPDATE " . migTable($sortTable) . " SET sort_order = ? WHERE id = ?");
+            foreach ($ids as $pos => $id) {
+                $upd->execute([$pos + 1, $id]);
+            }
+            $log[] = "$sortTable.sort_order ergänzt (1.10)";
+        }
+    }
+
     // ── Neue Schritte hier unten anhängen ──────────────────────────────────
 
     migSetSetting($pdo, 'db_version', APP_VERSION);

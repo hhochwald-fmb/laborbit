@@ -258,3 +258,38 @@ function sanitizeRichText(?string $html): string {
     }
     return $out;
 }
+
+/**
+ * Listen mit eigener Reihenfolge (Drag & Drop auf den Verwaltungsseiten).
+ * Schlüssel = Tabellenname ohne Präfix; nur diese Tabellen dürfen umsortiert werden.
+ */
+const SORTABLE_TABLES = ['classes', 'device_categories', 'locations'];
+
+/** Nächste freie Position, damit neue Einträge ans Ende der Liste kommen. */
+function nextSortOrder(PDO $pdo, string $table): int {
+    if (!in_array($table, SORTABLE_TABLES, true)) {
+        return 0;
+    }
+    return (int) $pdo->query("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM " . DB_PREFIX . $table)->fetchColumn();
+}
+
+/** Speichert die Reihenfolge: $ids in der gewünschten Abfolge (erste ID = Position 1). */
+function saveSortOrder(PDO $pdo, string $table, array $ids): bool {
+    if (!in_array($table, SORTABLE_TABLES, true)) {
+        return false;
+    }
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($id) => $id > 0)));
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare("UPDATE " . DB_PREFIX . $table . " SET sort_order = ? WHERE id = ?");
+        foreach ($ids as $pos => $id) {
+            $stmt->execute([$pos + 1, $id]);
+        }
+        $pdo->commit();
+        return true;
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        error_log('[LabOrbit] Reihenfolge speichern fehlgeschlagen: ' . $e->getMessage());
+        return false;
+    }
+}

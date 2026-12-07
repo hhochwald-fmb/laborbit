@@ -107,6 +107,20 @@ if (isset($_SESSION['user_id']) && $_SERVER['REQUEST_METHOD'] === 'POST' && !csr
     $_SERVER['REQUEST_METHOD'] = 'GET';
 }
 
+// Reihenfolge per Drag & Drop speichern (AJAX von den Verwaltungsseiten, Antwort als JSON).
+if (isset($_SESSION['user_id']) && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_order') {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    $ok = ($_SESSION['role'] ?? '') === 'manager'
+        && is_array($_POST['ids'] ?? null)
+        && saveSortOrder($pdo, (string) ($_POST['table'] ?? ''), $_POST['ids']);
+    http_response_code($ok ? 200 : 400);
+    echo json_encode(['ok' => $ok]);
+    exit;
+}
+
 // Das CSRF-Token wird automatisch in jedes <form method="post"> eingefügt.
 $csrfHiddenField = csrfField();
 ob_start(function (string $buffer) use ($csrfHiddenField): string {
@@ -137,6 +151,7 @@ if ($theme === 'dark_cyber') $primaryColor = '#a855f7'; // Purple
     <title><?php echo htmlspecialchars($displayTitle); ?></title>
     <link rel="stylesheet" type="text/css" href="assets/css/trix.css">
     <script type="text/javascript" src="assets/js/trix.umd.min.js"></script>
+    <script src="assets/js/sortable.min.js"></script>
     <!-- Modern Tailwind UI (lokoal) -->
     <script src="assets/js/tailwindcss.js"></script>
     <script>
@@ -144,6 +159,43 @@ if ($theme === 'dark_cyber') $primaryColor = '#a855f7'; // Purple
         function escHtml(v) {
             return String(v ?? '').replace(/[&<>"'`]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
         }
+
+        // Drag & Drop-Sortierung: <tbody data-sortable-table="classes"> mit <tr data-id="…"> und Griff .drag-handle.
+        // Die neue Reihenfolge wird sofort gespeichert (index.php, action=save_order).
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof Sortable === 'undefined') return;
+            document.querySelectorAll('[data-sortable-table]').forEach(list => {
+                const status = document.getElementById(list.dataset.sortableStatus || '');
+                const showStatus = (text, ok) => {
+                    if (!status) return;
+                    status.textContent = text;
+                    status.className = 'text-sm font-medium ' + (ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400');
+                    clearTimeout(status._timer);
+                    if (ok) status._timer = setTimeout(() => { status.textContent = ''; }, 2500);
+                };
+                Sortable.create(list, {
+                    handle: '.drag-handle',
+                    animation: 150,
+                    ghostClass: 'sortable-ghost',
+                    onEnd: async (evt) => {
+                        if (evt.oldIndex === evt.newIndex) return;
+                        const body = new FormData();
+                        body.append('action', 'save_order');
+                        body.append('table', list.dataset.sortableTable);
+                        body.append('csrf_token', <?php echo json_encode(isset($_SESSION['user_id']) ? csrfToken() : ''); ?>);
+                        list.querySelectorAll('tr[data-id]').forEach(tr => body.append('ids[]', tr.dataset.id));
+                        try {
+                            const res = await fetch('index.php', { method: 'POST', body, credentials: 'same-origin' });
+                            const data = await res.json();
+                            if (!data.ok) throw new Error();
+                            showStatus('✓ Reihenfolge gespeichert', true);
+                        } catch (e) {
+                            showStatus('Speichern fehlgeschlagen – bitte Seite neu laden.', false);
+                        }
+                    }
+                });
+            });
+        });
     </script>
     <script>
         tailwind.config = {
@@ -173,6 +225,8 @@ if ($theme === 'dark_cyber') $primaryColor = '#a855f7'; // Purple
         .dark .custom-select {
             background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e2e8f0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
         }
+        .drag-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+        .sortable-ghost { opacity: 0.4; }
         trix-toolbar [data-trix-button-group="file-tools"] { display: none; }
         trix-editor { min-height: 120px; }
         .trix-content a { color: #3b82f6; text-decoration: underline; }
