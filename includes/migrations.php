@@ -186,6 +186,11 @@ function runMigrations(PDO $pdo): array
         }
     }
 
+    // 1.11 – Anzahl gleicher Exemplare pro Gerät
+    if (migAddColumn($pdo, 'devices', 'quantity', 'INT NOT NULL DEFAULT 1 AFTER name')) {
+        $log[] = 'devices.quantity ergänzt (1.11)';
+    }
+
     // ── Neue Schritte hier unten anhängen ──────────────────────────────────
 
     migSetSetting($pdo, 'db_version', APP_VERSION);

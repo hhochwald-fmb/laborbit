@@ -160,6 +160,7 @@ if ($step === 2) {
                 $pdo->exec("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "devices (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     name VARCHAR(150) NOT NULL,
+                    quantity INT NOT NULL DEFAULT 1,
                     location_id INT DEFAULT NULL,
                     location_description TEXT,
                     description TEXT,

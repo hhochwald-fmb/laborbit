@@ -12,8 +12,8 @@ if ($canEdit && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $locationRemark = trim($_POST['location_description']);
         $description = trim($_POST['description']);
         $categoryId = !empty($_POST['category_id']) ? (int)$_POST['category_id'] : null;
-        
-        
+        $quantity = max(1, min(9999, (int)($_POST['quantity'] ?? 1)));
+
         $imagePath = null;
         if (!empty($_FILES['image']['tmp_name'])) {
             $fi = ['name'=>$_FILES['image']['name'], 'type'=>$_FILES['image']['type'], 'tmp_name'=>$_FILES['image']['tmp_name'], 'error'=>$_FILES['image']['error'], 'size'=>$_FILES['image']['size']];
@@ -27,12 +27,12 @@ if ($canEdit && $_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (isset($_POST['id']) && $_POST['id'] > 0) {
-            $stmt = $pdo->prepare("UPDATE " . DB_PREFIX . "devices SET name=?, location_id=?, location_description=?, description=?, category_id=?, image_path=IFNULL(?, image_path), manual_path=IFNULL(?, manual_path) WHERE id=?");
-            $stmt->execute([$name, $locationId, $locationRemark, $description, $categoryId, $imagePath, $manualPath, $_POST['id']]);
+            $stmt = $pdo->prepare("UPDATE " . DB_PREFIX . "devices SET name=?, quantity=?, location_id=?, location_description=?, description=?, category_id=?, image_path=IFNULL(?, image_path), manual_path=IFNULL(?, manual_path) WHERE id=?");
+            $stmt->execute([$name, $quantity, $locationId, $locationRemark, $description, $categoryId, $imagePath, $manualPath, $_POST['id']]);
             $success = "Gerät aktualisiert.";
         } else {
-            $stmt = $pdo->prepare("INSERT INTO " . DB_PREFIX . "devices (name, location_id, location_description, description, category_id, image_path, manual_path) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$name, $locationId, $locationRemark, $description, $categoryId, $imagePath, $manualPath]);
+            $stmt = $pdo->prepare("INSERT INTO " . DB_PREFIX . "devices (name, quantity, location_id, location_description, description, category_id, image_path, manual_path) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$name, $quantity, $locationId, $locationRemark, $description, $categoryId, $imagePath, $manualPath]);
             $success = "Gerät hinzugefügt.";
         }
         $action = 'list';
@@ -52,7 +52,7 @@ if ($canEdit && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if ($action === 'edit' || $action === 'add') {
-    $device = ['id' => 0, 'name' => '', 'location_id' => null, 'location_description' => '', 'description' => '', 'category_id' => null, 'image_path' => null, 'manual_path' => null];
+    $device = ['id' => 0, 'name' => '', 'quantity' => 1, 'location_id' => null, 'location_description' => '', 'description' => '', 'category_id' => null, 'image_path' => null, 'manual_path' => null];
     if ($action === 'edit' && $editId > 0) {
         $stmt = $pdo->prepare("SELECT * FROM " . DB_PREFIX . "devices WHERE id = ?");
         $stmt->execute([$editId]);
@@ -72,6 +72,11 @@ if ($action === 'edit' || $action === 'add') {
             <div>
                 <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Name des Geräts</label>
                 <input type="text" name="name" value="<?php echo htmlspecialchars($device['name']); ?>" required class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm focus:ring-primary focus:border-primary dark:bg-slate-700 dark:text-white">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Anzahl</label>
+                <input type="number" name="quantity" value="<?php echo (int)($device['quantity'] ?? 1); ?>" min="1" max="9999" step="1" required class="w-32 px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm focus:ring-primary focus:border-primary dark:bg-slate-700 dark:text-white">
+                <p class="mt-1 text-sm text-slate-500">Wie viele gleiche Exemplare sind vorhanden?</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Rubrik (Kategorie)</label>
@@ -330,7 +335,7 @@ if ($action === 'edit' || $action === 'add') {
                     <!-- Info ABOVE image -->
                     <div class="p-4 bg-slate-50/50 dark:bg-slate-700/30 border-b border-slate-100 dark:border-slate-700">
                         <h3 class="font-bold text-slate-900 dark:text-white leading-tight mb-1 line-clamp-2 min-h-[3rem]" title="<?php echo htmlspecialchars($d['name']); ?>">
-                            <?php echo htmlspecialchars($d['name']); ?>
+                            <?php if((int)$d['quantity'] > 1): ?><span class="text-primary mr-1"><?php echo (int)$d['quantity']; ?>×</span><?php endif; ?><?php echo htmlspecialchars($d['name']); ?>
                         </h3>
                         <div class="flex items-center justify-between">
                             <?php if($d['category_name']): ?>
@@ -345,7 +350,7 @@ if ($action === 'edit' || $action === 'add') {
 
                             <?php if(count($deviceUsages) > 0): ?>
                                 <button onclick='openUsageModal(<?php echo json_encode($d["name"], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>, <?php echo json_encode(json_encode($deviceUsages), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>)' class="text-[10px] font-bold text-primary hover:underline uppercase tracking-tighter">
-                                    🔬 <?php echo count($deviceUsages); ?> Instanzen
+                                    🔬 <?php echo count($deviceUsages); ?> Experimente
                                 </button>
                             <?php endif; ?>
                         </div>
@@ -451,6 +456,9 @@ if ($action === 'edit' || $action === 'add') {
                                     <div>
                                         <div class="flex items-center gap-2">
                                             <div class="text-sm font-bold text-slate-900 dark:text-white"><?php echo htmlspecialchars($d['name']); ?></div>
+                                            <?php if((int)$d['quantity'] > 1): ?>
+                                                <span class="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/40 text-[10px] font-bold rounded text-blue-700 dark:text-blue-300" title="Anzahl vorhandener Exemplare"><?php echo (int)$d['quantity']; ?>×</span>
+                                            <?php endif; ?>
                                             <?php if($d['manual_path']): ?>
                                                 <a href="uploads/devices/<?php echo htmlspecialchars($d['manual_path']); ?>" target="_blank" class="px-1.5 py-0.5 bg-red-100 dark:bg-red-900/40 text-[9px] font-black rounded text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800" title="PDF Anleitung öffnen">PDF</a>
                                             <?php endif; ?>
